@@ -1,0 +1,43 @@
+name: Add wet HEPA vac
+on:
+  push:
+    paths:
+      - '.github/workflows/add-wet-hepa.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add product card and image
+        run: |
+          curl -fL 'https://us.cleva.com/cdn/shop/files/VK811PH_0201_ATF_Hero_R1__85646.1719242665.1280.1280.jpg?v=1781462051' -o products/B007ULBA4W.jpg
+          file products/B007ULBA4W.jpg
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          if 'b007ulba4w' not in s:
+              link = 'https://www.amazon.com/dp/B007ULBA4W?tag=lequanmckitri-20'
+              title = 'Wet HEPA Vac \u2014 Vacmaster Pro 8-Gallon Certified HEPA Wet/Dry Vacuum'
+              desc = 'Certified HEPA wet/dry canister vac \u2014 a vital piece for lead-safe cleaning and lead abatement dust control. Wet clean + HEPA only. Not DIY lead abatement \u2014 call a certified lead professional for peeling paint or renovation debris.'
+              card = f'<article class="card" id="b007ulba4w"><a class="thumb" href="{link}" target="_blank" rel="nofollow sponsored noopener"><img src="products/B007ULBA4W.jpg" alt="{title}" loading="lazy"></a><div class="body"><span class="tag">Lead Safe</span><h3><a href="{link}" target="_blank" rel="nofollow sponsored noopener">{title}</a></h3><p>{desc}</p><a class="buy" href="{link}" target="_blank" rel="nofollow sponsored noopener">Buy on Amazon</a></div></article>'
+              anchor = '<article class="card" id="b08f5hpvq6">'
+              assert anchor in s, 'BISSELL anchor not found'
+              s = s.replace(anchor, card + anchor, 1)
+              p.write_text(s, encoding='utf-8')
+          cards = s.count('<article class="card"')
+          links = re.findall(r'https://www\.amazon\.com/dp/[A-Z0-9]+\?tag=[^"&]+', s)
+          print('cards', cards)
+          print('amazon links', len(links), set(re.findall(r'tag=([^"&]+)', s)))
+          assert cards == 18, cards
+          assert all('tag=lequanmckitri-20' in x for x in links)
+          assert 'B007ULBA4W' in s and 'products/B007ULBA4W.jpg' in s
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html products/B007ULBA4W.jpg
+          git diff --cached --stat
+          git commit -m 'Add wet HEPA vac to Lead Safe finds'
+          git push
